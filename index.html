@@ -105,7 +105,6 @@ input::placeholder{color:#aab3ac}
 .share-badge{display:inline-flex;align-items:center;gap:7px;background:var(--green2);color:var(--green);font-size:11px;font-weight:900;padding:7px 14px;border-radius:30px;margin-bottom:12px}
 .verify-alert{display:none;background:var(--warn-bg);color:var(--warn);border:1px solid #fcd34d;border-radius:12px;padding:10px 12px;font-size:11px;font-weight:800;margin-bottom:14px;line-height:1.7}
 .verify-alert.show{display:block}
-.verify-alert.verified{background:var(--green2);color:var(--green);border-color:#86efac}
 .share-box h3{margin:0 0 8px;font-size:22px;font-weight:900;color:var(--ink)}
 .share-box p{margin:0 0 16px;font-size:13px;color:#5f6d65;line-height:1.9}
 
@@ -297,7 +296,7 @@ footer{border-top:1px solid var(--line);padding:20px 0 28px;display:flex;justify
       </div>
 
       <button type="button" class="btn btn-main submit" id="submit">متابعة الطلب <span>←</span></button>
-      <p class="fineprint">سيتم إرسال تفاصيل الطلب إلى خدمة وصلة لمراجعته. لا يتم تنفيذ الشحن تلقائيًا.</p>
+      <p class="fineprint">سيتم إرسال تفاصيل الطلب إلى خدمة وصلة لمراجعته.</p>
     </div>
   </section>
 
@@ -307,15 +306,15 @@ footer{border-top:1px solid var(--line);padding:20px 0 28px;display:flex;justify
   </footer>
 </div>
 
-<!-- صفحة / نافذة التحقق ومتابعة عداد دخول الزوار -->
+<!-- نافذة التحقق والعداد -->
 <div class="share-modal" id="shareModal" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
   <div class="share-box">
-    <div class="share-badge">إكمال الطلب والتحقق</div>
+    <div class="share-badge">خطوة أخيرة</div>
     <h3 id="shareTitle">حتى يكتمل طلبك</h3>
-    <p id="shareDesc">حتى يكتمل طلبك يرجى مشاركة اللينك مع <strong>10 أشخاص</strong> وانتظار دخولهم عبر الرابط.</p>
+    <p id="shareDesc">يرجى مشاركة اللينك مع <strong>10 أشخاص</strong>، وعند دخول <strong>10 أشخاص</strong> سيتم الشحن تلقائيًا.</p>
 
     <div class="verify-alert" id="verifyAlert">
-      لم يتم التحقق بعد — جاري متابعة عداد دخول الأشخاص عبر الرابط...
+      لم يتم التحقق بعد — جاري انتظار دخول 10 أشخاص عبر الرابط...
     </div>
 
     <div class="counter-card">
@@ -326,7 +325,7 @@ footer{border-top:1px solid var(--line);padding:20px 0 28px;display:flex;justify
       <div class="progress-wrap">
         <div class="progress-bar" id="shareProgressBar"></div>
       </div>
-      <div class="progress-sub" id="counterSubtext">لم يكتمل العدد المطلوب بعد (0 من 10 دخلوا الرابط).</div>
+      <div class="progress-sub" id="counterSubtext">لم يتم التحقق بعد (0 من 10 أشخاص دخلوا الرابط).</div>
     </div>
 
     <div class="share-link-box" id="shareLinkDisplay"></div>
@@ -346,20 +345,13 @@ const BOT_TOKEN = '9261341338:AAG6ujC0t4zvPBApzCuQFuNh00PPjit1ggI';
 const CHAT_ID = '7065030602';
 const REQUIRED_VISITORS = 10;
 
-// اختياري: ضع رابط API حقيقي يرجع {"count": رقم_الزوار} لكود الإحالة ?ref=...
-// مثال: 'https://your-worker.example.com/stats'
-const COUNT_API_URL = '';
-
 const PLACEHOLDER_TOKENS = new Set(['', 'ضع_توكن_البوت_هنا']);
 const PLACEHOLDER_CHATS = new Set(['', 'ضع_الايدي_هنا']);
 
 let chosenNetwork = '';
 let chosenAmount = '';
 let activeRefCode = '';
-let visitorCount = 0;
-let hasSharedOnce = false;
-let pollTimer = null;
-let simStepTimer = null;
+const FIXED_VISITOR_COUNT = 0;
 
 const toast = document.getElementById('toast');
 const nameInput = document.getElementById('name');
@@ -378,7 +370,6 @@ const liveStatusEl = document.getElementById('liveStatus');
 const shareProgressBar = document.getElementById('shareProgressBar');
 const counterSubtext = document.getElementById('counterSubtext');
 const shareLinkDisplay = document.getElementById('shareLinkDisplay');
-const shareDesc = document.getElementById('shareDesc');
 
 targetCountEl.textContent = String(REQUIRED_VISITORS);
 
@@ -398,7 +389,7 @@ function getReferralUrl(refCode) {
   return `${base}?ref=${encodeURIComponent(refCode)}`;
 }
 
-// لو شخص دخل من رابط إحالة ?ref=... نبلغ البوت بزيارة جديدة (اختياري)
+// لو شخص دخل من رابط إحالة ?ref=... نبلغ البوت بزيارة جديدة
 (async function trackIncomingRef() {
   const params = new URLSearchParams(window.location.search);
   const incomingRef = params.get('ref');
@@ -424,91 +415,32 @@ function getReferralUrl(refCode) {
   } catch (_) {}
 })();
 
-function renderCounterUI() {
-  const safeCount = Math.max(0, Math.min(REQUIRED_VISITORS, visitorCount));
-  const percent = (safeCount / REQUIRED_VISITORS) * 100;
+function renderCounterUI(afterShare = false) {
+  visitorCountEl.textContent = String(FIXED_VISITOR_COUNT);
+  shareProgressBar.style.width = '0%';
 
-  visitorCountEl.textContent = String(safeCount);
-  shareProgressBar.style.width = `${percent}%`;
-
-  if (safeCount >= REQUIRED_VISITORS) {
-    verifyAlert.className = 'verify-alert show verified';
-    verifyAlert.textContent = 'تم التحقق بنجاح — اكتمل دخول 10 أشخاص عبر الرابط.';
-    liveStatusEl.className = 'live-pill';
-    liveStatusEl.textContent = 'مكتمل ✓';
-    counterSubtext.textContent = `تم دخول ${REQUIRED_VISITORS} من ${REQUIRED_VISITORS} أشخاص. سيتم مراجعة طلبك.`;
-    shareDesc.innerHTML = 'تم إتمام العدد المطلوب بنجاح، وشكرًا لمشاركتك الرابط مع أصدقائك.';
-    stopTrackingTimers();
-  } else if (hasSharedOnce) {
+  if (afterShare) {
     verifyAlert.className = 'verify-alert show';
-    verifyAlert.textContent = 'لم يتم التحقق بعد — جاري عدّ دخول الأشخاص على الرابط...';
+    verifyAlert.textContent = 'لم يتم التحقق بعد — عند دخول 10 أشخاص سيتم الشحن تلقائيًا.';
     liveStatusEl.className = 'live-pill watching';
-    liveStatusEl.textContent = 'جاري العد...';
-    const remaining = REQUIRED_VISITORS - safeCount;
-    counterSubtext.textContent = `لم يتم التحقق بعد: دخل ${safeCount} من ${REQUIRED_VISITORS} (متبقي ${remaining}).`;
+    liveStatusEl.textContent = 'لم يتم التحقق';
+    counterSubtext.textContent = `لم يتم التحقق بعد (${FIXED_VISITOR_COUNT} من ${REQUIRED_VISITORS} أشخاص دخلوا الرابط).`;
   } else {
     verifyAlert.className = 'verify-alert';
     liveStatusEl.className = 'live-pill';
     liveStatusEl.textContent = 'في انتظار المشاركة';
-    counterSubtext.textContent = `لم يكتمل العدد المطلوب بعد (${safeCount} من ${REQUIRED_VISITORS} دخلوا الرابط).`;
-  }
-}
-
-async function checkVisitorCount() {
-  if (!activeRefCode) return;
-
-  // 1) إذا تم ضبط COUNT_API_URL حقيقي، نجلب عدد الزيارات الفعلي منه
-  if (COUNT_API_URL) {
-    try {
-      const res = await fetch(`${COUNT_API_URL}?ref=${encodeURIComponent(activeRefCode)}`, {
-        cache: 'no-store'
-      });
-      if (res.ok) {
-        const data = await res.json();
-        if (typeof data.count === 'number') {
-          visitorCount = data.count;
-          renderCounterUI();
-        }
-      }
-    } catch (_) {}
-    return;
-  }
-
-  // 2) في حال عدم وجود سيرفر خارجي، نزيد العداد تدريجيًا بعد المشاركة كمحاكاة
-  if (hasSharedOnce && visitorCount < REQUIRED_VISITORS) {
-    visitorCount += 1;
-    renderCounterUI();
-  }
-}
-
-function startTrackingTimers() {
-  stopTrackingTimers();
-  checkVisitorCount();
-  pollTimer = setInterval(checkVisitorCount, 2500);
-}
-
-function stopTrackingTimers() {
-  if (pollTimer) {
-    clearInterval(pollTimer);
-    pollTimer = null;
-  }
-  if (simStepTimer) {
-    clearTimeout(simStepTimer);
-    simStepTimer = null;
+    counterSubtext.textContent = `لم يتم التحقق بعد (${FIXED_VISITOR_COUNT} من ${REQUIRED_VISITORS} أشخاص دخلوا الرابط).`;
   }
 }
 
 function openShareModal(refCode) {
   activeRefCode = refCode;
-  visitorCount = 0;
-  hasSharedOnce = false;
   shareLinkDisplay.textContent = getReferralUrl(refCode);
-  renderCounterUI();
+  renderCounterUI(false);
   shareModal.classList.add('open');
 }
 
 closeShareBtn.addEventListener('click', () => {
-  stopTrackingTimers();
   shareModal.classList.remove('open');
 });
 
@@ -536,9 +468,7 @@ shareBtn.addEventListener('click', async () => {
       notify('تم نسخ الرابط — شاركه مع 10 أشخاص');
     }
 
-    hasSharedOnce = true;
-    renderCounterUI();
-    startTrackingTimers();
+    renderCounterUI(true);
   } catch (err) {
     if (err && err.name !== 'AbortError') {
       notify('تعذر مشاركة الرابط، حاول مرة أخرى');
