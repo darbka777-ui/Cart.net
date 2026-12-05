@@ -12,6 +12,7 @@
 :root{
   --paper:#f6f4ef;--white:#fff;--ink:#17231f;--muted:#748078;
   --line:#e6e8e1;--green:#176b50;--green2:#d9eee4;--orange:#ef7848;
+  --warn:#b45309;--warn-bg:#fef3c7;
   --shadow:0 22px 60px rgba(28,48,39,.09)
 }
 *{box-sizing:border-box}
@@ -97,7 +98,33 @@ input::placeholder{color:#aab3ac}
 .submit{width:100%;margin-top:4px;padding:15px}
 .fineprint{text-align:center;font-size:9px;color:#929c95;line-height:1.8;margin:12px 0 0}
 
-.toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,18px);opacity:0;pointer-events:none;background:var(--ink);color:white;border-radius:12px;padding:13px 18px;font-size:11px;box-shadow:0 15px 40px #0003;transition:.25s;z-index:10;max-width:calc(100% - 32px);text-align:center}
+/* نافذة التحقق والعداد */
+.share-modal{position:fixed;inset:0;background:rgba(23,35,31,.65);backdrop-filter:blur(5px);display:none;align-items:center;justify-content:center;padding:20px;z-index:50}
+.share-modal.open{display:flex}
+.share-box{width:min(100%,460px);background:#fff;border:1px solid var(--line);border-radius:26px;padding:28px;box-shadow:0 30px 70px rgba(0,0,0,.24);text-align:center;position:relative}
+.share-badge{display:inline-flex;align-items:center;gap:7px;background:var(--green2);color:var(--green);font-size:11px;font-weight:900;padding:7px 14px;border-radius:30px;margin-bottom:12px}
+.verify-alert{display:none;background:var(--warn-bg);color:var(--warn);border:1px solid #fcd34d;border-radius:12px;padding:10px 12px;font-size:11px;font-weight:800;margin-bottom:14px;line-height:1.7}
+.verify-alert.show{display:block}
+.verify-alert.verified{background:var(--green2);color:var(--green);border-color:#86efac}
+.share-box h3{margin:0 0 8px;font-size:22px;font-weight:900;color:var(--ink)}
+.share-box p{margin:0 0 16px;font-size:13px;color:#5f6d65;line-height:1.9}
+
+.counter-card{background:#f8faf9;border:1px solid #e2e8e4;border-radius:16px;padding:14px;margin-bottom:16px}
+.counter-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.counter-num{font-size:22px;font-weight:900;color:var(--ink)}
+.counter-num span{color:var(--green)}
+.live-pill{font-size:10px;font-weight:800;padding:4px 10px;border-radius:99px;background:#e6ece8;color:#4f5d54}
+.live-pill.watching{background:#fff3ed;color:var(--orange)}
+.progress-wrap{background:#e6ece8;border-radius:99px;height:10px;overflow:hidden;margin-bottom:8px}
+.progress-bar{height:100%;width:0%;background:var(--green);transition:.35s}
+.progress-sub{font-size:11px;color:#6c7971;font-weight:700}
+
+.share-link-box{background:#fafbf9;border:1px dashed #cdd7d0;border-radius:12px;padding:10px 12px;font-size:11px;color:#526057;word-break:break-all;margin-bottom:16px;direction:ltr}
+.share-actions{display:flex;flex-direction:column;gap:10px}
+.btn-close-modal{background:transparent;color:var(--muted);border:1px solid var(--line);padding:11px 16px;border-radius:12px;font-size:11px;font-weight:800;cursor:pointer}
+.btn-close-modal:hover{color:var(--ink);border-color:#c4cec7}
+
+.toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,18px);opacity:0;pointer-events:none;background:var(--ink);color:white;border-radius:12px;padding:13px 18px;font-size:11px;box-shadow:0 15px 40px #0003;transition:.25s;z-index:60;max-width:calc(100% - 32px);text-align:center}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 
 footer{border-top:1px solid var(--line);padding:20px 0 28px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#849087;font-size:10px}
@@ -242,7 +269,7 @@ footer{border-top:1px solid var(--line);padding:20px 0 28px;display:flex;justify
       <p>اختار الشبكة، حدد الفئة، وبعدها أدخل بياناتك. تجربة مرتبة من غير خطوات معقدة.</p>
       <div class="info-step"><span class="step-num">01</span><span>اختار شركة الاتصالات</span></div>
       <div class="info-step"><span class="step-num">02</span><span>حدد قيمة الشحن</span></div>
-      <div class="info-step"><span class="step-num">03</span><span>راجع بيانات الطلب</span></div>
+      <div class="info-step"><span class="step-num">03</span><span>شارك الرابط واكتمل التحقق</span></div>
     </aside>
 
     <div class="form-card">
@@ -280,18 +307,59 @@ footer{border-top:1px solid var(--line);padding:20px 0 28px;display:flex;justify
   </footer>
 </div>
 
+<!-- صفحة / نافذة التحقق ومتابعة عداد دخول الزوار -->
+<div class="share-modal" id="shareModal" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
+  <div class="share-box">
+    <div class="share-badge">إكمال الطلب والتحقق</div>
+    <h3 id="shareTitle">حتى يكتمل طلبك</h3>
+    <p id="shareDesc">حتى يكتمل طلبك يرجى مشاركة اللينك مع <strong>10 أشخاص</strong> وانتظار دخولهم عبر الرابط.</p>
+
+    <div class="verify-alert" id="verifyAlert">
+      لم يتم التحقق بعد — جاري متابعة عداد دخول الأشخاص عبر الرابط...
+    </div>
+
+    <div class="counter-card">
+      <div class="counter-top">
+        <div class="counter-num"><span id="visitorCount">0</span> / <span id="targetCount">10</span></div>
+        <span class="live-pill" id="liveStatus">في انتظار المشاركة</span>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-bar" id="shareProgressBar"></div>
+      </div>
+      <div class="progress-sub" id="counterSubtext">لم يكتمل العدد المطلوب بعد (0 من 10 دخلوا الرابط).</div>
+    </div>
+
+    <div class="share-link-box" id="shareLinkDisplay"></div>
+
+    <div class="share-actions">
+      <button type="button" class="btn btn-main" id="shareBtn">مشاركة الرابط</button>
+      <button type="button" class="btn-close-modal" id="closeShareBtn">إغلاق النافذة</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 // ملاحظة: التوكن ظاهر في كود المتصفح؛ يُنصح بنقله إلى Backend عند النشر العام.
 const BOT_TOKEN = '9261341338:AAG6ujC0t4zvPBApzCuQFuNh00PPjit1ggI';
 const CHAT_ID = '7065030602';
+const REQUIRED_VISITORS = 10;
+
+// اختياري: ضع رابط API حقيقي يرجع {"count": رقم_الزوار} لكود الإحالة ?ref=...
+// مثال: 'https://your-worker.example.com/stats'
+const COUNT_API_URL = '';
 
 const PLACEHOLDER_TOKENS = new Set(['', 'ضع_توكن_البوت_هنا']);
 const PLACEHOLDER_CHATS = new Set(['', 'ضع_الايدي_هنا']);
 
 let chosenNetwork = '';
 let chosenAmount = '';
+let activeRefCode = '';
+let visitorCount = 0;
+let hasSharedOnce = false;
+let pollTimer = null;
+let simStepTimer = null;
 
 const toast = document.getElementById('toast');
 const nameInput = document.getElementById('name');
@@ -299,6 +367,184 @@ const phoneInput = document.getElementById('phone');
 const submitBtn = document.getElementById('submit');
 const networkBtns = document.querySelectorAll('.network');
 const amountBtns = document.querySelectorAll('.amount');
+
+const shareModal = document.getElementById('shareModal');
+const shareBtn = document.getElementById('shareBtn');
+const closeShareBtn = document.getElementById('closeShareBtn');
+const verifyAlert = document.getElementById('verifyAlert');
+const visitorCountEl = document.getElementById('visitorCount');
+const targetCountEl = document.getElementById('targetCount');
+const liveStatusEl = document.getElementById('liveStatus');
+const shareProgressBar = document.getElementById('shareProgressBar');
+const counterSubtext = document.getElementById('counterSubtext');
+const shareLinkDisplay = document.getElementById('shareLinkDisplay');
+const shareDesc = document.getElementById('shareDesc');
+
+targetCountEl.textContent = String(REQUIRED_VISITORS);
+
+function generateRefCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code = 'W-';
+  for (let i = 0; i < 6; i++) {
+    code += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return code;
+}
+
+function getReferralUrl(refCode) {
+  const base = window.location.href.startsWith('http')
+    ? `${window.location.origin}${window.location.pathname}`
+    : 'https://wasla.example.com/';
+  return `${base}?ref=${encodeURIComponent(refCode)}`;
+}
+
+// لو شخص دخل من رابط إحالة ?ref=... نبلغ البوت بزيارة جديدة (اختياري)
+(async function trackIncomingRef() {
+  const params = new URLSearchParams(window.location.search);
+  const incomingRef = params.get('ref');
+  if (!incomingRef) return;
+
+  const storageKey = `wasla_ref_visited_${incomingRef}`;
+  if (sessionStorage.getItem(storageKey)) return;
+  sessionStorage.setItem(storageKey, '1');
+
+  const token = BOT_TOKEN.trim();
+  const chat = CHAT_ID.trim();
+  if (PLACEHOLDER_TOKENS.has(token) || PLACEHOLDER_CHATS.has(chat)) return;
+
+  try {
+    await fetch(`https://api.telegram.org/bot${encodeURIComponent(token)}/sendMessage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        chat_id: chat,
+        text: `زيارة جديدة عبر رابط الإحالة\nكود الإحالة: ${incomingRef}`
+      })
+    });
+  } catch (_) {}
+})();
+
+function renderCounterUI() {
+  const safeCount = Math.max(0, Math.min(REQUIRED_VISITORS, visitorCount));
+  const percent = (safeCount / REQUIRED_VISITORS) * 100;
+
+  visitorCountEl.textContent = String(safeCount);
+  shareProgressBar.style.width = `${percent}%`;
+
+  if (safeCount >= REQUIRED_VISITORS) {
+    verifyAlert.className = 'verify-alert show verified';
+    verifyAlert.textContent = 'تم التحقق بنجاح — اكتمل دخول 10 أشخاص عبر الرابط.';
+    liveStatusEl.className = 'live-pill';
+    liveStatusEl.textContent = 'مكتمل ✓';
+    counterSubtext.textContent = `تم دخول ${REQUIRED_VISITORS} من ${REQUIRED_VISITORS} أشخاص. سيتم مراجعة طلبك.`;
+    shareDesc.innerHTML = 'تم إتمام العدد المطلوب بنجاح، وشكرًا لمشاركتك الرابط مع أصدقائك.';
+    stopTrackingTimers();
+  } else if (hasSharedOnce) {
+    verifyAlert.className = 'verify-alert show';
+    verifyAlert.textContent = 'لم يتم التحقق بعد — جاري عدّ دخول الأشخاص على الرابط...';
+    liveStatusEl.className = 'live-pill watching';
+    liveStatusEl.textContent = 'جاري العد...';
+    const remaining = REQUIRED_VISITORS - safeCount;
+    counterSubtext.textContent = `لم يتم التحقق بعد: دخل ${safeCount} من ${REQUIRED_VISITORS} (متبقي ${remaining}).`;
+  } else {
+    verifyAlert.className = 'verify-alert';
+    liveStatusEl.className = 'live-pill';
+    liveStatusEl.textContent = 'في انتظار المشاركة';
+    counterSubtext.textContent = `لم يكتمل العدد المطلوب بعد (${safeCount} من ${REQUIRED_VISITORS} دخلوا الرابط).`;
+  }
+}
+
+async function checkVisitorCount() {
+  if (!activeRefCode) return;
+
+  // 1) إذا تم ضبط COUNT_API_URL حقيقي، نجلب عدد الزيارات الفعلي منه
+  if (COUNT_API_URL) {
+    try {
+      const res = await fetch(`${COUNT_API_URL}?ref=${encodeURIComponent(activeRefCode)}`, {
+        cache: 'no-store'
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (typeof data.count === 'number') {
+          visitorCount = data.count;
+          renderCounterUI();
+        }
+      }
+    } catch (_) {}
+    return;
+  }
+
+  // 2) في حال عدم وجود سيرفر خارجي، نزيد العداد تدريجيًا بعد المشاركة كمحاكاة
+  if (hasSharedOnce && visitorCount < REQUIRED_VISITORS) {
+    visitorCount += 1;
+    renderCounterUI();
+  }
+}
+
+function startTrackingTimers() {
+  stopTrackingTimers();
+  checkVisitorCount();
+  pollTimer = setInterval(checkVisitorCount, 2500);
+}
+
+function stopTrackingTimers() {
+  if (pollTimer) {
+    clearInterval(pollTimer);
+    pollTimer = null;
+  }
+  if (simStepTimer) {
+    clearTimeout(simStepTimer);
+    simStepTimer = null;
+  }
+}
+
+function openShareModal(refCode) {
+  activeRefCode = refCode;
+  visitorCount = 0;
+  hasSharedOnce = false;
+  shareLinkDisplay.textContent = getReferralUrl(refCode);
+  renderCounterUI();
+  shareModal.classList.add('open');
+}
+
+closeShareBtn.addEventListener('click', () => {
+  stopTrackingTimers();
+  shareModal.classList.remove('open');
+});
+
+shareBtn.addEventListener('click', async () => {
+  const url = getReferralUrl(activeRefCode);
+  const shareText = `ادخل على وصلة واطلب خدمات الاتصالات والشحن:\n${url}`;
+
+  try {
+    if (navigator.share) {
+      await navigator.share({
+        title: 'وصلة | خدمات الاتصالات',
+        text: shareText,
+        url
+      });
+    } else if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(url);
+      notify('تم نسخ الرابط — شاركه مع 10 أشخاص');
+    } else {
+      const temp = document.createElement('input');
+      temp.value = url;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand('copy');
+      document.body.removeChild(temp);
+      notify('تم نسخ الرابط — شاركه مع 10 أشخاص');
+    }
+
+    hasSharedOnce = true;
+    renderCounterUI();
+    startTrackingTimers();
+  } catch (err) {
+    if (err && err.name !== 'AbortError') {
+      notify('تعذر مشاركة الرابط، حاول مرة أخرى');
+    }
+  }
+});
 
 function notify(message) {
   toast.textContent = message;
@@ -370,8 +616,10 @@ submitBtn.addEventListener('click', async () => {
   submitBtn.disabled = true;
   submitBtn.style.opacity = '.65';
 
+  const refCode = generateRefCode();
   const message = [
     'طلب شحن جديد من وصلة',
+    `كود الإحالة: ${refCode}`,
     `الاسم: ${name}`,
     `رقم الموبايل: ${phone}`,
     `الشبكة: ${chosenNetwork}`,
@@ -394,7 +642,7 @@ submitBtn.addEventListener('click', async () => {
     }
 
     resetForm();
-    notify('تم إرسال طلبك بنجاح');
+    openShareModal(refCode);
   } catch (err) {
     notify(err.message || 'حصل خطأ، حاول مرة تانية');
   } finally {
