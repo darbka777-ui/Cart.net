@@ -23,7 +23,7 @@ button,input{font:inherit}
 .topline{height:5px;background:linear-gradient(90deg,#176b50 0 45%,#ef7848 45% 72%,#e5b84d 72%)}
 header{height:88px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:12px}
-.brand-symbol{width:46px;height:46px;border-radius:15px;background:var(--green);color:white;display:grid;place-items:center;font-size:25px;font-weight:900;box-shadow:0 9px 20px #176b502b}
+.brand-symbol{width:46px;height:46px;border-radius:15px;background:var(--green);color:white;display:grid;place-items:center;font-size:25px;font-weight:900;line-height:1;box-shadow:0 9px 20px #176b502b}
 .brand-title{font-size:23px;font-weight:900;letter-spacing:-.7px}
 .brand-title small{display:block;font-size:9px;letter-spacing:2px;color:var(--muted);margin-top:-5px}
 .nav{display:flex;gap:30px;color:#66736c;font-size:12px;font-weight:800}
@@ -283,12 +283,12 @@ footer{border-top:1px solid var(--line);padding:20px 0 28px;display:flex;justify
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
-// تنبيه أمني: وضع BOT_TOKEN في كود المتصفح يكشفه لأي زائر. يفضّل تمرير الطلب عبر Backend.
+// ملاحظة: التوكن ظاهر في كود المتصفح؛ يُنصح بنقله إلى Backend عند النشر العام.
 const BOT_TOKEN = '9261341338:AAG6ujC0t4zvPBApzCuQFuNh00PPjit1ggI';
 const CHAT_ID = '7065030602';
 
-const PLACEHOLDER_TOKENS = new Set(['', 'ضع_توكن_البوت_هنا', '9261341338:AAG6ujC0t4zvPBApzCuQFuNh00PPjit1ggI']);
-const PLACEHOLDER_CHATS = new Set(['', 'ضع_الايدي_هنا', '7065030602']);
+const PLACEHOLDER_TOKENS = new Set(['', 'ضع_توكن_البوت_هنا']);
+const PLACEHOLDER_CHATS = new Set(['', 'ضع_الايدي_هنا']);
 
 let chosenNetwork = '';
 let chosenAmount = '';
